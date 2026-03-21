@@ -1,5 +1,5 @@
-import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 // Layout & Security
 import ProtectedRoute from './components/routing/ProtectedRoute';
@@ -29,6 +29,27 @@ import ProfilePage from './pages/common/ProfilePage';
 import TawkToChat from './components/TawkToChat';
 
 const App = () => {
+  const location = useLocation();
+
+  useEffect(() => {
+    document.title = 'QueueEase - Hospital Queue System';
+
+    const faviconHref = '/logo.png?v=2';
+    const applyIcon = (relValue) => {
+      let iconLink = document.querySelector(`link[rel='${relValue}']`);
+      if (!iconLink) {
+        iconLink = document.createElement('link');
+        iconLink.rel = relValue;
+        iconLink.type = 'image/png';
+        document.head.appendChild(iconLink);
+      }
+      iconLink.href = faviconHref;
+    };
+
+    applyIcon('icon');
+    applyIcon('shortcut icon');
+  }, [location.pathname]);
+
   return (
     <div className="app-container">
       <TawkToChat />
