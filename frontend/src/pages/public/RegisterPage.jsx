@@ -140,8 +140,8 @@ const RegisterPage = () => {
                         </Link>
                     </p>
                     <p className="text-slate-400 text-xs">
-                        Are you staff or admin?
-                        <Link to="/staff-register" className="text-blue-500 font-semibold hover:underline ml-1">Staff / Admin Register</Link>
+                        Are you admin?
+                        <Link to="/staff-register" className="text-blue-500 font-semibold hover:underline ml-1">Admin Register</Link>
                     </p>
                 </div>
             </div>

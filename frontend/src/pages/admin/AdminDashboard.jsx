@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Settings, BarChart3, Users, Hospital, Activity, LogOut, Plus, RefreshCw, Trash2, Edit, Loader2, MessageSquare, Download, Clock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -13,6 +13,8 @@ import {
 
 const AdminDashboard = () => {
     const { logout } = useAuth();
+    const hourlyChartRef = useRef(null);
+    const deptChartRef = useRef(null);
     const [activeTab, setActiveTab] = useState('analytics');
     const [departments, setDepartments] = useState([]);
     const [staff, setStaff] = useState([]);
@@ -39,7 +41,7 @@ const AdminDashboard = () => {
     // Form states
     const [showDeptModal, setShowDeptModal] = useState(false);
     const [showStaffModal, setShowStaffModal] = useState(false);
-    const [newDept, setNewDept] = useState({ name: '', code: '', description: '' });
+    const [newDept, setNewDept] = useState({ name: '', code: '', description: '', price: 450 });
     const [newStaff, setNewStaff] = useState({ name: '', email: '', password: '', departmentId: '' });
 
     // System Configuration State
@@ -139,7 +141,7 @@ const AdminDashboard = () => {
         try {
             await addDepartment(newDept);
             setShowDeptModal(false);
-            setNewDept({ name: '', code: '', description: '' });
+            setNewDept({ name: '', code: '', description: '', price: 450 });
             fetchData();
         } catch (error) {
             alert(error.response?.data?.message || "Failed to add department");
@@ -169,6 +171,140 @@ const AdminDashboard = () => {
         }
     };
 
+    // ─── Helper: Draw a line chart with filled area directly on jsPDF ───
+    const drawLineChart = (doc, data, xKey, yKey, startX, startY, chartW, chartH, color) => {
+        if (!data || data.length === 0) return;
+        const margin = { top: 10, right: 10, bottom: 25, left: 30 };
+        const plotX = startX + margin.left;
+        const plotY = startY + margin.top;
+        const plotW = chartW - margin.left - margin.right;
+        const plotH = chartH - margin.top - margin.bottom;
+
+        const maxVal = Math.max(...data.map(d => d[yKey]), 1);
+        const yTicks = 5;
+
+        // Background
+        doc.setFillColor(248, 250, 252);
+        doc.roundedRect(startX, startY, chartW, chartH, 3, 3, 'F');
+
+        // Grid lines & Y-axis labels
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.2);
+        doc.setFontSize(7);
+        doc.setTextColor(148, 163, 184);
+        for (let i = 0; i <= yTicks; i++) {
+            const yy = plotY + plotH - (i / yTicks) * plotH;
+            doc.line(plotX, yy, plotX + plotW, yy);
+            const label = Math.round((i / yTicks) * maxVal).toString();
+            doc.text(label, plotX - 3, yy + 1.5, { align: 'right' });
+        }
+
+        // Compute points
+        const points = data.map((d, i) => ({
+            x: plotX + (i / (data.length - 1 || 1)) * plotW,
+            y: plotY + plotH - (d[yKey] / maxVal) * plotH,
+        }));
+
+        // Filled area using a light tint of the line color (blended with white at ~15%)
+        const r = parseInt(color.slice(1, 3), 16);
+        const g = parseInt(color.slice(3, 5), 16);
+        const b = parseInt(color.slice(5, 7), 16);
+        const fillR = Math.round(r + (255 - r) * 0.85);
+        const fillG = Math.round(g + (255 - g) * 0.85);
+        const fillB = Math.round(b + (255 - b) * 0.85);
+        doc.setFillColor(fillR, fillG, fillB);
+        for (let i = 0; i < points.length - 1; i++) {
+            const p1 = points[i];
+            const p2 = points[i + 1];
+            const baseY = plotY + plotH;
+            // Draw filled polygon as two triangles
+            doc.triangle(p1.x, p1.y, p2.x, p2.y, p1.x, baseY, 'F');
+            doc.triangle(p2.x, p2.y, p2.x, baseY, p1.x, baseY, 'F');
+        }
+
+        // Line
+        doc.setDrawColor(r, g, b);
+        doc.setLineWidth(0.8);
+        for (let i = 0; i < points.length - 1; i++) {
+            doc.line(points[i].x, points[i].y, points[i + 1].x, points[i + 1].y);
+        }
+
+        // Data points (circles)
+        doc.setFillColor(r, g, b);
+        points.forEach(p => {
+            doc.circle(p.x, p.y, 1.2, 'F');
+        });
+
+        // X-axis labels
+        doc.setFontSize(7);
+        doc.setTextColor(148, 163, 184);
+        data.forEach((d, i) => {
+            const x = plotX + (i / (data.length - 1 || 1)) * plotW;
+            doc.text(String(d[xKey]), x, plotY + plotH + 8, { align: 'center' });
+        });
+    };
+
+    // ─── Helper: Draw a column/bar chart directly on jsPDF ───
+    const drawBarChart = (doc, data, xKey, yKey, startX, startY, chartW, chartH, colors) => {
+        if (!data || data.length === 0) return;
+        const margin = { top: 10, right: 10, bottom: 25, left: 30 };
+        const plotX = startX + margin.left;
+        const plotY = startY + margin.top;
+        const plotW = chartW - margin.left - margin.right;
+        const plotH = chartH - margin.top - margin.bottom;
+
+        const maxVal = Math.max(...data.map(d => d[yKey]), 1);
+        const yTicks = 5;
+
+        // Background
+        doc.setFillColor(248, 250, 252);
+        doc.roundedRect(startX, startY, chartW, chartH, 3, 3, 'F');
+
+        // Grid lines & Y-axis labels
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.2);
+        doc.setFontSize(7);
+        doc.setTextColor(148, 163, 184);
+        for (let i = 0; i <= yTicks; i++) {
+            const yy = plotY + plotH - (i / yTicks) * plotH;
+            doc.line(plotX, yy, plotX + plotW, yy);
+            const label = Math.round((i / yTicks) * maxVal).toString();
+            doc.text(label, plotX - 3, yy + 1.5, { align: 'right' });
+        }
+
+        // Bars
+        const barCount = data.length;
+        const gap = plotW * 0.15 / barCount;
+        const barWidth = (plotW - gap * (barCount + 1)) / barCount;
+
+        data.forEach((d, i) => {
+            const barH = (d[yKey] / maxVal) * plotH;
+            const x = plotX + gap + i * (barWidth + gap);
+            const y = plotY + plotH - barH;
+
+            const color = colors[i % colors.length];
+            const r = parseInt(color.slice(1, 3), 16);
+            const g = parseInt(color.slice(3, 5), 16);
+            const b = parseInt(color.slice(5, 7), 16);
+            doc.setFillColor(r, g, b);
+            // Draw bar with rounded top corners
+            doc.roundedRect(x, y, barWidth, barH, 2, 2, 'F');
+
+            // Value on top
+            doc.setFontSize(7);
+            doc.setTextColor(r, g, b);
+            doc.text(String(d[yKey]), x + barWidth / 2, y - 2, { align: 'center' });
+
+            // X-axis label
+            doc.setFontSize(6);
+            doc.setTextColor(148, 163, 184);
+            const label = String(d[xKey]);
+            // Truncate long names
+            const truncated = label.length > 10 ? label.substring(0, 9) + '…' : label;
+            doc.text(truncated, x + barWidth / 2, plotY + plotH + 8, { align: 'center' });
+        });
+    };
+
     // PDF Export Function
     const exportToPDF = () => {
         if (!analyticsData) {
@@ -178,6 +314,7 @@ const AdminDashboard = () => {
 
         const doc = new jsPDF();
         const pageWidth = doc.internal.pageSize.getWidth();
+        const contentWidth = pageWidth - 28; // 14mm margins on each side
 
         // Title
         doc.setFontSize(20);
@@ -213,8 +350,33 @@ const AdminDashboard = () => {
 
         yPos = doc.lastAutoTable.finalY + 12;
 
+        // ─── Hourly Patient Flow Line Chart ───
+        if (hourlyData && hourlyData.length > 0) {
+            if (yPos > 170) { doc.addPage(); yPos = 20; }
+            doc.setFontSize(13);
+            doc.setTextColor(30, 41, 59);
+            doc.text('Hourly Patient Flow', 14, yPos);
+            yPos += 6;
+            const chartHeight = 70;
+            drawLineChart(doc, hourlyData, 'time', 'patients', 14, yPos, contentWidth, chartHeight, '#10b981');
+            yPos += chartHeight + 12;
+        }
+
+        // ─── Department Load Column Chart ───
+        if (deptChartData && deptChartData.length > 0) {
+            if (yPos > 170) { doc.addPage(); yPos = 20; }
+            doc.setFontSize(13);
+            doc.setTextColor(30, 41, 59);
+            doc.text('Department Load', 14, yPos);
+            yPos += 6;
+            const chartHeight = 70;
+            drawBarChart(doc, deptChartData, 'name', 'count', 14, yPos, contentWidth, chartHeight, ['#10b981', '#3b82f6']);
+            yPos += chartHeight + 12;
+        }
+
         // Doctor Breakdown
         if (analyticsData.doctorBreakdown && analyticsData.doctorBreakdown.length > 0) {
+            if (yPos > 220) { doc.addPage(); yPos = 20; }
             doc.setFontSize(13);
             doc.setTextColor(30, 41, 59);
             doc.text('Doctor Performance', 14, yPos);
@@ -238,6 +400,7 @@ const AdminDashboard = () => {
 
         // Department Breakdown
         if (analyticsData.departmentBreakdown && analyticsData.departmentBreakdown.length > 0) {
+            if (yPos > 220) { doc.addPage(); yPos = 20; }
             doc.setFontSize(13);
             doc.setTextColor(30, 41, 59);
             doc.text('Department Performance', 14, yPos);
@@ -259,13 +422,9 @@ const AdminDashboard = () => {
             yPos = doc.lastAutoTable.finalY + 12;
         }
 
-        // Hourly Breakdown
+        // Hourly Breakdown Table
         if (analyticsData.hourlyData && analyticsData.hourlyData.length > 0) {
-            // Check if we need a new page
-            if (yPos > 240) {
-                doc.addPage();
-                yPos = 20;
-            }
+            if (yPos > 220) { doc.addPage(); yPos = 20; }
 
             doc.setFontSize(13);
             doc.setTextColor(30, 41, 59);
@@ -422,7 +581,7 @@ const AdminDashboard = () => {
                                 </section>
 
                                 <div className="grid lg:grid-cols-2 gap-8 mb-12">
-                                    <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm h-[400px]">
+                                    <div ref={hourlyChartRef} className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm h-[400px]">
                                         <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
                                             <Activity className="w-5 h-5 text-primary" />
                                             Hourly Patient Flow
@@ -448,7 +607,7 @@ const AdminDashboard = () => {
                                         </div>
                                     </div>
 
-                                    <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm h-[400px]">
+                                    <div ref={deptChartRef} className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm h-[400px]">
                                         <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
                                             <Hospital className="w-5 h-5 text-secondary" />
                                             Department Load
@@ -489,6 +648,9 @@ const AdminDashboard = () => {
                                         </div>
                                         <h3 className="text-xl font-bold text-slate-900 mb-1">{dept.name}</h3>
                                         <p className="text-slate-500 text-sm mb-6 line-clamp-2">{dept.description || 'No description provided'}</p>
+                                        <div className="mb-4">
+                                            <span className="text-sm font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">Rs. {dept.price || 450}/token</span>
+                                        </div>
                                         <div className="flex items-center justify-between pt-6 border-t border-slate-50">
                                             <div>
                                                 <div className="text-[10px] text-slate-400 uppercase font-bold">Now Serving</div>
@@ -525,9 +687,10 @@ const AdminDashboard = () => {
                                                         {s.departmentId?.name || "Unassigned"}
                                                     </span>
                                                 </td>
-                                                <td className="px-8 py-4 flex gap-2">
-                                                    <button className="p-2 text-slate-400 hover:text-primary transition-colors"><Edit className="w-4 h-4" /></button>
-                                                    <button className="p-2 text-slate-400 hover:text-red-500 transition-colors"><Trash2 className="w-4 h-4" /></button>
+                                                <td className="px-8 py-4">
+                                                    <span className={`px-3 py-1 text-xs font-bold rounded-full ${s.isAvailable !== false ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-500'}`}>
+                                                        {s.isAvailable !== false ? 'Available' : 'On Leave'}
+                                                    </span>
                                                 </td>
                                             </tr>
                                         ))}
@@ -736,6 +899,14 @@ const AdminDashboard = () => {
                                 className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl h-24"
                                 value={newDept.description} onChange={e => setNewDept({ ...newDept, description: e.target.value })}
                             />
+                            <div className="relative">
+                                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">Rs.</span>
+                                <input
+                                    required type="number" min="0" placeholder="Token Price"
+                                    className="w-full p-4 pl-12 bg-slate-50 border border-slate-200 rounded-2xl"
+                                    value={newDept.price} onChange={e => setNewDept({ ...newDept, price: Number(e.target.value) })}
+                                />
+                            </div>
                             <div className="flex gap-4 pt-4">
                                 <button type="button" onClick={() => setShowDeptModal(false)} className="flex-1 py-4 text-slate-500 font-bold">Cancel</button>
                                 <button type="submit" className="flex-1 py-4 bg-primary text-white font-bold rounded-2xl">Create</button>

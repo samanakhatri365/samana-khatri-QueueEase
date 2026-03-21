@@ -23,7 +23,11 @@ export const register = async (req, res) => {
 
     const existing = await User.findOne({ email });
     if (existing) {
-      return res.status(409).json({ message: "User already exists" });
+      if (existing.isVerified) {
+        return res.status(409).json({ message: "An account with this email already exists. Please login instead." });
+      }
+      // Unverified stale account — delete it and allow fresh registration
+      await User.deleteOne({ _id: existing._id });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -43,13 +47,11 @@ export const register = async (req, res) => {
       name: user.name,
     };
 
-    await verifyEmail(mailOptions);
-
-    const token = createToken(user._id, user.role);
+    // Fire-and-forget — don't block the response waiting for SendGrid
+    verifyEmail(mailOptions).catch((err) => console.error("Verification email error:", err));
 
     return res.status(201).json({
-      message: "Registration successful",
-      token,
+      message: "Registration successful. Please verify your email.",
       user: {
         id: user._id,
         name: user.name,
@@ -75,10 +77,11 @@ export const verificationEmail = catchAsync(async (req, res, next) => {
     throw createError(401, "You are already verified. Login in to continue.");
 
   user.isVerified = true;
+  user.verificationCode = undefined;
 
   await user.save();
 
-  return res.status(200).json({ message: "Email verified successfully" });
+  return res.status(200).json({ message: "Email verified successfully. Please login to continue.", requireLogin: true });
 });
 
 //Forgot password
@@ -105,7 +108,8 @@ export const forgotPassword = catchAsync(async (req, res, next) => {
       resetOtp: resetOtp,
     };
 
-    await recoveryEmail(options);
+    // Fire-and-forget — respond immediately, email sends in background
+    recoveryEmail(options).catch((err) => console.error("Recovery email error:", err));
 
     res
       .status(200)
@@ -115,7 +119,7 @@ export const forgotPassword = catchAsync(async (req, res, next) => {
 
     await user.save();
 
-    throw createError(500, "Email cound't be sent");
+    throw createError(500, "Email couldn't be sent");
   }
 });
 

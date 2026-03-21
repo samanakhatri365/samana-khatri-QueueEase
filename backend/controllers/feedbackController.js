@@ -1,5 +1,6 @@
 import Feedback from "../models/Feedback.js";
 import Token from "../models/Token.js";
+import mongoose from "mongoose";
 
 // Submit feedback for a completed token
 export const submitFeedback = async (req, res) => {
@@ -144,8 +145,9 @@ export const getDoctorFeedback = async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(50);
 
+    const doctorObjectId = new mongoose.Types.ObjectId(doctorId);
     const avgResult = await Feedback.aggregate([
-      { $match: { doctor: doctorId } },
+      { $match: { doctor: doctorObjectId } },
       { $group: { _id: null, avgRating: { $avg: "$rating" }, count: { $sum: 1 } } }
     ]);
 

@@ -13,7 +13,7 @@ services:
       - key: JWT_SECRET
         sync: false   # Set manually in Render dashboard
       - key: CLIENT_URL
-        sync: false   # Set manually to your Vercel URL after frontend deploy
+        sync: false   # Set to: https://samana-khatri-queue-ease.vercel.app,http://localhost:5173,http://localhost:5174,http://localhost:5175
       - key: SENDGRID_API_KEY
         sync: false
       - key: FROM_EMAIL

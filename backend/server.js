@@ -14,6 +14,7 @@ import feedbackRoutes from "./routes/feedbackRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
 import configRoutes from "./routes/configRoutes.js";
 import contactRoutes from "./routes/contactRoutes.js";
+import paymentRoutes from "./routes/paymentRoutes.js";
 
 // Get the directory of the current file
 const __filename = fileURLToPath(import.meta.url);
@@ -26,15 +27,20 @@ connectDB();
 const app = express();
 const server = http.createServer(app);
 console.log("Server setup complete");
+
+const normalizeOrigin = (origin) => origin?.trim().replace(/\/$/, "");
+
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5174")
   .split(",")
-  .map((origin) => origin.trim());
+  .map((origin) => normalizeOrigin(origin))
+  .filter(Boolean);
 
 const corsOptions = {
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) {
       return callback(null, true);
     }
+    console.error(`Blocked by CORS. Origin: ${origin}`);
     return callback(new Error("Not allowed by CORS"));
   },
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -59,6 +65,7 @@ app.use("/api/feedback", feedbackRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/config", configRoutes);
 app.use("/api/contact", contactRoutes);
+app.use("/api/payment", paymentRoutes);
 
 
 // Socket.IO

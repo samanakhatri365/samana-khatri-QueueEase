@@ -41,6 +41,15 @@ const tokenSchema = new mongoose.Schema(
     completedAt: {
       type: Date,
       default: null
+    },
+    paymentStatus: {
+      type: String,
+      enum: ["free", "pending", "paid"],
+      default: "free"
+    },
+    khaltiTransactionId: {
+      type: String,
+      default: null
     }
   },
   { timestamps: true }

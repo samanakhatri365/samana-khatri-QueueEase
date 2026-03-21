@@ -4,7 +4,7 @@ import {
     ChevronRight, Loader2, User as UserIcon, X
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { getDepartments, generateToken, getDoctorsByDepartment } from '../../services/api';
+import { getDepartments, initiatePayment, getDoctorsByDepartment } from '../../services/api';
 import { useNavigate } from 'react-router-dom';
 import NotificationBell from '../../components/NotificationBell';
 
@@ -56,11 +56,13 @@ const PatientDashboard = () => {
         if (!selectedDept || !doctorId) return;
         setIsJoining(doctorId);
         try {
-            const { data } = await generateToken(selectedDept._id || selectedDept.id, doctorId);
-            navigate(`/queue/${data.token._id}`);
+            const { data } = await initiatePayment(selectedDept._id || selectedDept.id, doctorId);
+            if (data.payment_url) {
+                window.location.href = data.payment_url;
+            }
         } catch (error) {
-            console.error("Failed to join queue:", error);
-            alert(error.response?.data?.message || "Failed to join queue");
+            console.error("Failed to initiate payment:", error);
+            alert(error.response?.data?.message || "Failed to start payment. Please try again.");
         } finally {
             setIsJoining(null);
         }
@@ -143,9 +145,12 @@ const PatientDashboard = () => {
                                     </div>
                                 </div>
                                 <h3 className="text-xl font-bold text-slate-900 mb-2">{dept.name}</h3>
-                                <p className="text-slate-500 text-sm mb-6 flex-1 leading-relaxed">
+                                <p className="text-slate-500 text-sm mb-2 flex-1 leading-relaxed">
                                     {dept.description || "Healthcare experts ready to assist you. Join the digital queue for instant tracking."}
                                 </p>
+                                <div className="mb-4">
+                                    <span className="text-sm font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">Rs. {dept.price || 450}/token</span>
+                                </div>
                                 <button
                                     onClick={() => handleSelectDept(dept)}
                                     className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl hover:bg-primary transition-all flex items-center justify-center gap-2 shadow-lg shadow-slate-900/10 active:scale-95"
@@ -171,9 +176,9 @@ const PatientDashboard = () => {
                         </button>
 
                         <div className="mb-8">
-                            <span className="text-[10px] bg-primary/10 text-primary px-3 py-1 rounded-full font-bold uppercase tracking-widest">Step 2: select doctor</span>
+                            <span className="text-[10px] bg-primary/10 text-primary px-3 py-1 rounded-full font-bold uppercase tracking-widest">Step 2: Pay & Book</span>
                             <h2 className="text-2xl font-black text-slate-900 mt-4">{selectedDept.name}</h2>
-                            <p className="text-slate-500 text-sm mt-1">Available healthcare providers</p>
+                            <p className="text-slate-500 text-sm mt-1">Select a doctor — <span className="font-bold text-primary">Rs. {selectedDept.price || 450}</span> per token via Khalti</p>
                         </div>
 
                         {isFetchingDoctors ? (

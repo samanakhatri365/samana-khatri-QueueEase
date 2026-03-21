@@ -46,6 +46,10 @@ export const getQueueHistory = (departmentId, params) => api.get(`/api/queue/dep
 export const skipToken = (tokenId) => api.patch(`/api/queue/token/${tokenId}/skip`);
 export const resetQueue = (departmentId) => api.post(`/api/queue/department/${departmentId}/reset`);
 
+// Payment APIs (Khalti)
+export const initiatePayment = (departmentId, doctorId) => api.post("/api/payment/initiate", { departmentId, doctorId });
+export const verifyPayment = (pidx, departmentId, doctorId) => api.post("/api/payment/verify", { pidx, departmentId, doctorId });
+
 // Department Management
 export const addDepartment = (payload) => api.post("/api/departments", payload);
 

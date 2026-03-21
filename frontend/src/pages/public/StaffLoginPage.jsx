@@ -10,7 +10,6 @@ const StaffLoginPage = () => {
     const navigate = useNavigate();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [role, setRole] = useState('staff');
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
 
@@ -62,32 +61,6 @@ const StaffLoginPage = () => {
                             </div>
                         </div>
                         <p className="text-slate-500 text-sm mb-8">Access the QueueEase management portal</p>
-
-                        {/* Role Toggle */}
-                        <div className="flex p-1 bg-slate-100 rounded-xl mb-8">
-                            <button
-                                type="button"
-                                onClick={() => setRole('staff')}
-                                className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${
-                                    role === 'staff'
-                                        ? 'bg-white shadow-sm text-slate-900'
-                                        : 'text-slate-500 hover:text-slate-700'
-                                }`}
-                            >
-                                Staff
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setRole('admin')}
-                                className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${
-                                    role === 'admin'
-                                        ? 'bg-white shadow-sm text-slate-900'
-                                        : 'text-slate-500 hover:text-slate-700'
-                                }`}
-                            >
-                                Admin
-                            </button>
-                        </div>
 
                         {error && (
                             <div className="mb-6 p-4 bg-red-50 text-red-600 rounded-xl text-sm font-medium border border-red-100">

@@ -1,9 +1,8 @@
 import sgMail from "@sendgrid/mail";
-import catchAsync from "./catchAsync.js";
 import dotenv from "dotenv";
 dotenv.config();
 
-export default catchAsync(async (options) => {
+export default async (options) => {
   sgMail.setApiKey(process.env.SEND_GRID_KEY);
 
   const message = {
@@ -50,4 +49,4 @@ export default catchAsync(async (options) => {
   };
 
   await sgMail.send(message);
-});
+};

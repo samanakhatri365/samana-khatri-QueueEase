@@ -19,6 +19,11 @@ const departmentSchema = new mongoose.Schema(
       type: String,
       default: ""
     },
+    price: {
+      type: Number,
+      default: 450,
+      min: 0
+    },
     isActive: {
       type: Boolean,
       default: true

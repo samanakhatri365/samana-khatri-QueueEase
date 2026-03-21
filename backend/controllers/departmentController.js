@@ -14,7 +14,7 @@ export const getDepartments = async (req, res) => {
 // Create a new department (admin only)
 export const createDepartment = async (req, res) => {
   try {
-    const { name, code, description } = req.body;
+    const { name, code, description, price } = req.body;
     
     if (!name || !code) {
       return res.status(400).json({ message: "Name and code are required" });
@@ -31,7 +31,8 @@ export const createDepartment = async (req, res) => {
     const department = await Department.create({
       name,
       code: code.toUpperCase(),
-      description
+      description,
+      price: price != null ? Number(price) : 450
     });
 
     res.status(201).json({ department });
@@ -67,12 +68,12 @@ export const resetDepartmentQueue = async (req, res) => {
 export const seedDepartments = async (req, res) => {
   try {
     const defaultDepts = [
-      { name: "General OPD", code: "OPD", description: "General Outpatient Department" },
-      { name: "Dental", code: "DNT", description: "Dental Care Unit" },
-      { name: "Eye Care", code: "EYE", description: "Ophthalmology Department" },
-      { name: "Cardiology", code: "CRD", description: "Heart & Cardiovascular" },
-      { name: "Orthopedics", code: "ORT", description: "Bone & Joint Care" },
-      { name: "Pediatrics", code: "PED", description: "Child Healthcare" }
+      { name: "General OPD", code: "OPD", description: "General Outpatient Department", price: 450 },
+      { name: "Dental", code: "DNT", description: "Dental Care Unit", price: 450 },
+      { name: "Eye Care", code: "EYE", description: "Ophthalmology Department", price: 450 },
+      { name: "Cardiology", code: "CRD", description: "Heart & Cardiovascular", price: 450 },
+      { name: "Orthopedics", code: "ORT", description: "Bone & Joint Care", price: 450 },
+      { name: "Pediatrics", code: "PED", description: "Child Healthcare", price: 450 }
     ];
 
     for (const dept of defaultDepts) {

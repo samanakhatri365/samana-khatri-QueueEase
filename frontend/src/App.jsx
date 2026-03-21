@@ -20,6 +20,7 @@ import ContactPage from './pages/public/ContactPage';
 import PatientDashboard from './pages/patient/PatientDashboard';
 import MyQueues from './pages/patient/MyQueues';
 import LiveQueuePage from './pages/patient/LiveQueuePage';
+import PaymentSuccess from './pages/patient/PaymentSuccess';
 import StaffConsole from './pages/staff/StaffConsole';
 import QueueHistory from './pages/staff/QueueHistory';
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -54,6 +55,7 @@ const App = () => {
           <Route path="/dashboard" element={<PatientDashboard />} />
           <Route path="/my-queues" element={<MyQueues />} />
           <Route path="/queue/:tokenID" element={<LiveQueuePage />} />
+          <Route path="/payment/success" element={<PaymentSuccess />} />
         </Route>
 
         {/* Staff & Admin Routes */}
