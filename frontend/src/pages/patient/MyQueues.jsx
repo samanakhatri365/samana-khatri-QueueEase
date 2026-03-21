@@ -46,20 +46,20 @@ const MyQueues = () => {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 p-6 md:p-12">
+        <div className="min-h-screen bg-slate-50 p-6 md:p-12 overflow-x-hidden">
             <div className="max-w-4xl mx-auto">
-                <header className="mb-10 flex items-center gap-4">
+            <header className="mb-10 flex items-start sm:items-center gap-3 sm:gap-4">
                     <button
                         onClick={() => navigate('/dashboard')}
                         className="p-3 bg-white hover:bg-slate-100 rounded-2xl transition-all border border-slate-200 shadow-sm"
                     >
                         <ArrowLeft className="w-6 h-6 text-slate-600" />
                     </button>
-                    <div>
+                    <div className="min-w-0">
                         <h1 className="text-3xl font-bold text-slate-900">My Queues</h1>
                         <p className="text-slate-500">Track your active hospital visits and history</p>
                     </div>
-                    <div className="ml-auto">
+                    <div className="ml-auto shrink-0">
                         <NotificationBell />
                     </div>
                 </header>
@@ -79,12 +79,12 @@ const MyQueues = () => {
                                     className={`bg-white p-6 rounded-[2rem] border transition-all flex flex-col md:flex-row md:items-center justify-between gap-6 ${token.status === 'serving' ? 'border-primary ring-4 ring-primary/5' : 'border-slate-100 hover:shadow-md'
                                         } ${(token.status === 'waiting' || token.status === 'serving') ? 'cursor-pointer' : 'opacity-75'}`}
                                 >
-                                    <div className="flex items-center gap-6">
+                                    <div className="flex items-center gap-4 md:gap-6 min-w-0">
                                         <div className="w-16 h-16 bg-slate-900 text-white rounded-2xl flex items-center justify-center text-2xl font-black italic">
                                             #{token.tokenNumber}
                                         </div>
-                                        <div>
-                                            <h3 className="text-xl font-bold text-slate-900">{token.department?.name || 'Department'}</h3>
+                                        <div className="min-w-0">
+                                            <h3 className="text-xl font-bold text-slate-900 break-words">{token.department?.name || 'Department'}</h3>
                                             <div className="flex items-center gap-2 text-slate-500 text-sm mt-1">
                                                 <Clock className="w-4 h-4" />
                                                 Joined on {token.date}

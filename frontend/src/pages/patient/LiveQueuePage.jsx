@@ -121,7 +121,7 @@ const LiveQueuePage = () => {
     const isYellowAlert = myPosition > 1 && myPosition <= 3;
 
     return (
-        <div className="min-h-screen bg-slate-50 p-4 md:p-12 font-sans">
+        <div className="min-h-screen bg-slate-50 p-4 md:p-12 font-sans overflow-x-hidden">
             {/* Feedback Modal */}
             <FeedbackModal
                 isOpen={showFeedbackModal}
@@ -166,7 +166,7 @@ const LiveQueuePage = () => {
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-4 pt-10 border-t-2 border-dashed border-slate-100 relative">
+                                <div className="grid grid-cols-2 gap-4 pt-10 border-t-2 border-dashed border-slate-100 relative overflow-hidden">
                                     <div className="absolute -left-14 -top-3 w-8 h-8 bg-slate-50 rounded-full"></div>
                                     <div className="absolute -right-14 -top-3 w-8 h-8 bg-slate-50 rounded-full"></div>
 

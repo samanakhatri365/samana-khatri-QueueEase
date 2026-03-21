@@ -111,9 +111,9 @@ const PatientDashboard = () => {
                         <h1 className="text-3xl font-bold text-slate-900">Welcome, {user?.name || 'Patient'}</h1>
                         <p className="text-slate-500">Pick a department and select your doctor</p>
                     </div>
-                    <div className="flex items-center gap-4">
+                    <div className="w-full md:w-auto flex items-center gap-3 min-w-0">
                         <NotificationBell />
-                        <div className="relative w-full md:w-80">
+                        <div className="relative flex-1 min-w-0 md:flex-none md:w-80">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                             <input
                                 type="text"
