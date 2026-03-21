@@ -10,7 +10,6 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['logo.png'],
       manifest: {
         name: 'QueueEase Hospital Queue System',
         short_name: 'QueueEase',
@@ -97,10 +96,11 @@ export default defineConfig({
           }
         ],
         // Pre-cache these files for offline access
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}']
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+        globIgnores: ['**/vite.svg']
       },
       devOptions: {
-        enabled: true // Enable PWA in development for testing
+        enabled: false
       }
     })
   ],

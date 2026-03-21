@@ -8,6 +8,41 @@ import QueueMonitor from "./components/QueueMonitor.jsx";
 import "./index.css";
 import App from "./App.jsx";
 
+const setProjectFavicon = () => {
+  const faviconHref = "/logo.png?v=3";
+  const existingIcons = document.querySelectorAll("link[rel='icon'], link[rel='shortcut icon']");
+  existingIcons.forEach((iconLink) => iconLink.remove());
+
+  const icon = document.createElement("link");
+  icon.rel = "icon";
+  icon.type = "image/png";
+  icon.href = faviconHref;
+  document.head.appendChild(icon);
+
+  const shortcutIcon = document.createElement("link");
+  shortcutIcon.rel = "shortcut icon";
+  shortcutIcon.type = "image/png";
+  shortcutIcon.href = faviconHref;
+  document.head.appendChild(shortcutIcon);
+};
+
+const clearDevServiceWorkers = async () => {
+  if (!import.meta.env.DEV || !("serviceWorker" in navigator)) {
+    return;
+  }
+
+  const registrations = await navigator.serviceWorker.getRegistrations();
+  await Promise.all(registrations.map((registration) => registration.unregister()));
+
+  if ("caches" in window) {
+    const cacheKeys = await caches.keys();
+    await Promise.all(cacheKeys.map((cacheKey) => caches.delete(cacheKey)));
+  }
+};
+
+setProjectFavicon();
+clearDevServiceWorkers();
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>
