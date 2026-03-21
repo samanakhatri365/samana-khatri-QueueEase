@@ -7,7 +7,7 @@ import { useState, useEffect, useCallback } from 'react';
  */
 export const useAppFocus = (onFocus) => {
   const [isFocused, setIsFocused] = useState(!document.hidden);
-  const [lastFocusTime, setLastFocusTime] = useState(Date.now());
+  const [lastFocusTime, setLastFocusTime] = useState(0);
 
   const handleFocus = useCallback(() => {
     setIsFocused(true);

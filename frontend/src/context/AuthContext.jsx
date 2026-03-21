@@ -10,6 +10,12 @@ export const AuthProvider = ({ children }) => {
   });
   const [isLoading, setIsLoading] = useState(true);
 
+  const logout = () => {
+    setUser(null);
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+  };
+
   const checkAuth = async () => {
     const token = localStorage.getItem('token');
     if (token && token !== "undefined") {
@@ -43,12 +49,6 @@ export const AuthProvider = ({ children }) => {
     const { data } = await registerApi(userData);
     // Don't store token — user must verify email then login
     return data;
-  };
-
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
   };
 
   const isAuthenticated = !!user;

@@ -1,5 +1,4 @@
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
-import { useState, useEffect } from 'react';
 
 /**
  * Offline Toast Component
@@ -7,29 +6,10 @@ import { useState, useEffect } from 'react';
  * Also shows a success message when back online
  */
 const OfflineToast = () => {
-  const { isOnline, isOffline, wasOffline } = useNetworkStatus();
-  const [showToast, setShowToast] = useState(false);
-  const [toastType, setToastType] = useState('offline'); // 'offline' | 'online'
+  const { isOffline, wasOffline } = useNetworkStatus();
+  const toastType = isOffline ? 'offline' : wasOffline ? 'online' : null;
 
-  useEffect(() => {
-    if (isOffline) {
-      setToastType('offline');
-      setShowToast(true);
-    } else if (wasOffline) {
-      // Just came back online
-      setToastType('online');
-      setShowToast(true);
-      // Auto-hide after 3 seconds
-      const timer = setTimeout(() => {
-        setShowToast(false);
-      }, 3000);
-      return () => clearTimeout(timer);
-    } else {
-      setShowToast(false);
-    }
-  }, [isOffline, wasOffline]);
-
-  if (!showToast) {
+  if (!toastType) {
     return null;
   }
 
@@ -59,15 +39,6 @@ const OfflineToast = () => {
         <strong>{content.title}</strong>
         <span>{content.message}</span>
       </div>
-      {toastType === 'offline' && (
-        <button 
-          className="toast-close"
-          onClick={() => setShowToast(false)}
-          aria-label="Close"
-        >
-          ×
-        </button>
-      )}
     </div>
   );
 };

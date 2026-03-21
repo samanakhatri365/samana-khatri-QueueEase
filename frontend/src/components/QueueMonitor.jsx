@@ -126,7 +126,9 @@ const QueueMonitor = () => {
                             const pos = waiting.findIndex(t => t._id === token._id);
                             positionsRef.current[token._id] = pos !== -1 ? pos + 1 : token.tokenNumber;
                         }
-                    } catch (e) { }
+                    } catch {
+                        positionsRef.current[token._id] = token.tokenNumber || 1;
+                    }
                 }
             }
         } catch (error) {

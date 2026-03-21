@@ -45,7 +45,7 @@ const LiveQueuePage = () => {
                             if (fbData.canSubmit) {
                                 setShowFeedbackModal(true);
                             }
-                        } catch (e) {
+                        } catch {
                             console.log('Feedback check skipped');
                         }
                     } else {
@@ -117,8 +117,6 @@ const LiveQueuePage = () => {
     const estimatedWait = myPosition > 0 ? `${myPosition * 5}m` : '0m';
     const isServing = myPosition === 0 && token?.status === 'serving';
     const isCompleted = myPosition === -1 || token?.status === 'completed';
-    const isNext = myPosition === 1;
-    const isYellowAlert = myPosition > 1 && myPosition <= 3;
 
     return (
         <div className="min-h-screen bg-slate-50 p-4 md:p-12 font-sans overflow-x-hidden">

@@ -1,12 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Activity, Clock, ArrowLeft, Loader2, ChevronRight, CheckCircle2, AlertCircle, Timer } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
 import { getMyTokens } from '../../services/api';
 import NotificationBell from '../../components/NotificationBell';
 
 const MyQueues = () => {
-    const { user } = useAuth();
     const navigate = useNavigate();
     const [tokens, setTokens] = useState([]);
     const [isLoading, setIsLoading] = useState(true);

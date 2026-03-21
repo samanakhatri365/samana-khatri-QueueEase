@@ -166,7 +166,7 @@ const AdminDashboard = () => {
             await resetQueue(deptId);
             alert("Queue reset successfully");
             await fetchData();
-        } catch (error) {
+        } catch {
             alert("Failed to reset queue");
         }
     };
@@ -553,7 +553,7 @@ const AdminDashboard = () => {
                                     await seedDepartments();
                                     alert("Departments seeded successfully");
                                     fetchData();
-                                } catch (error) { alert("Seed failed"); }
+                                } catch { alert("Seed failed"); }
                             }}
                             className="px-6 py-3 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-all flex items-center gap-2"
                         >
