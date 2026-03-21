@@ -40,10 +40,32 @@ const LandingPage = () => {
                         </span>
                     </div>
 
+                    <div className="hidden md:flex items-center gap-6">
+                        <Link to="/about" className="text-slate-600 hover:text-primary transition-colors font-medium">
+                            About Us
+                        </Link>
+                        <Link to="/contact" className="text-slate-600 hover:text-primary transition-colors font-medium">
+                            Contact Us
+                        </Link>
+                        {deferredPrompt && (
+                            <button
+                                onClick={handleInstall}
+                                className="hidden md:flex items-center gap-2 px-4 py-2 text-primary font-bold hover:bg-emerald-50 rounded-lg transition-colors border border-primary/20"
+                            >
+                                <Download className="w-4 h-4" /> Install App
+                            </button>
+                        )}
+                        <Link to="/login" className="px-4 py-2 text-slate-600 hover:text-primary transition-colors font-medium">Login</Link>
+                        <Link to="/staff-login" className="px-4 py-2 text-slate-600 hover:text-blue-600 transition-colors font-medium">Staff Login</Link>
+                        <Link to="/register" className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-emerald-700 transition-colors shadow-lg shadow-primary/20 font-bold">
+                            Get Started
+                        </Link>
+                    </div>
+
                     <button
                         type="button"
                         onClick={() => setIsMobileMenuOpen(true)}
-                        className="p-2 rounded-lg border border-slate-200 text-slate-700 hover:text-primary hover:border-primary/30 transition-colors"
+                        className="md:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:text-primary hover:border-primary/30 transition-colors"
                         aria-label="Open menu"
                     >
                         <Menu className="w-6 h-6" />
@@ -53,10 +75,10 @@ const LandingPage = () => {
                 {isMobileMenuOpen && (
                     <>
                         <div
-                            className="fixed inset-0 bg-slate-900/40 z-40"
+                            className="md:hidden fixed inset-0 bg-slate-900/40 z-40"
                             onClick={() => setIsMobileMenuOpen(false)}
                         />
-                        <aside className="fixed top-0 right-0 h-full w-72 max-w-[85vw] bg-white z-50 shadow-2xl border-l border-slate-200 p-5">
+                        <aside className="md:hidden fixed top-0 right-0 h-full w-72 max-w-[85vw] bg-white z-50 shadow-2xl border-l border-slate-200 p-5">
                             <div className="flex items-center justify-between mb-8">
                                 <div className="flex items-center gap-2">
                                     <Activity className="text-primary w-6 h-6" />
