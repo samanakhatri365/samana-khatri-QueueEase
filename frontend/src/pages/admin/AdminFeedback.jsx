@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     Star, ArrowLeft, Loader2, MessageSquare, TrendingUp,
@@ -18,24 +18,16 @@ const AdminFeedback = () => {
     });
     const [showFilters, setShowFilters] = useState(false);
 
-    useEffect(() => {
-        fetchData();
-    }, [filters]);
-
-    useEffect(() => {
-        fetchDepartments();
-    }, []);
-
-    const fetchDepartments = async () => {
+    const fetchDepartments = useCallback(async () => {
         try {
             const { data } = await getDepartments();
             setDepartments(data.departments || []);
         } catch (error) {
             console.error('Failed to fetch departments:', error);
         }
-    };
+    }, []);
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setIsLoading(true);
         try {
             const params = {};
@@ -50,7 +42,15 @@ const AdminFeedback = () => {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [filters]);
+
+    useEffect(() => {
+        fetchData();
+    }, [fetchData]);
+
+    useEffect(() => {
+        fetchDepartments();
+    }, [fetchDepartments]);
 
     const getRatingColor = (rating) => {
         if (rating >= 4) return 'text-emerald-600 bg-emerald-50';

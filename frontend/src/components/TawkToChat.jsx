@@ -1,11 +1,10 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
+const hiddenPages = ['/login', '/register'];
+
 const TawkToChat = () => {
     const location = useLocation();
-    
-    // Pages where chat should be hidden
-    const hiddenPages = ['/login', '/register'];
     
     useEffect(() => {
         // Load Tawk.to script only once

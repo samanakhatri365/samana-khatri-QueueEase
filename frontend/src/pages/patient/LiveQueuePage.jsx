@@ -16,6 +16,8 @@ const LiveQueuePage = () => {
     const [myPosition, setMyPosition] = useState(0);
     const [showFeedbackModal, setShowFeedbackModal] = useState(false);
     const [hasFeedback, setHasFeedback] = useState(false);
+    const tokenId = token?._id;
+    const tokenDeptId = token?.department?._id || token?.department;
 
     useEffect(() => {
         const fetchData = async () => {
@@ -64,13 +66,13 @@ const LiveQueuePage = () => {
 
         const socket = io(import.meta.env.VITE_API_URL || 'http://localhost:5000');
 
-        if (token) {
-            socket.emit('join-department', token.department?._id || token.department);
+        if (tokenDeptId) {
+            socket.emit('join-department', tokenDeptId);
         }
 
         // Socket listener for UI updates only (notifications handled by QueueMonitor)
         socket.on('queue-updated', (data) => {
-            if (token && data.departmentId === (token.department?._id || token.department)) {
+            if (tokenId && data.departmentId === tokenDeptId) {
                 const safeWaiting = Array.isArray(data.waiting) ? data.waiting : [];
 
                 setQueueStatus({
@@ -78,19 +80,19 @@ const LiveQueuePage = () => {
                     serving: data.currentServing || data.serving || null
                 });
 
-                const isNowServing = (data.currentServing?._id === token._id || data.serving?._id === token._id);
+                const isNowServing = (data.currentServing?._id === tokenId || data.serving?._id === tokenId);
 
                 if (isNowServing) {
                     setMyPosition(0);
                     setToken(prev => ({ ...prev, status: 'serving' }));
                 } else {
-                    const pos = safeWaiting.findIndex(t => t._id === token._id);
+                    const pos = safeWaiting.findIndex(t => t._id === tokenId);
                     if (pos !== -1) {
                         setMyPosition(pos + 1);
                         setToken(prev => ({ ...prev, status: 'waiting' }));
-                    } else if (!safeWaiting.find(t => t._id === token._id) && 
-                               data.currentServing?._id !== token._id &&
-                               data.serving?._id !== token._id) {
+                    } else if (!safeWaiting.find(t => t._id === tokenId) && 
+                               data.currentServing?._id !== tokenId &&
+                               data.serving?._id !== tokenId) {
                         // Token not in waiting and not serving - might be completed
                         setToken(prev => ({ ...prev, status: 'completed' }));
                         setMyPosition(-1);
@@ -103,7 +105,7 @@ const LiveQueuePage = () => {
         });
 
         return () => socket.disconnect();
-    }, [tokenID, token?._id, token?.department]);
+    }, [tokenID, tokenId, tokenDeptId, hasFeedback]);
 
     if (isLoading) {
         return (
