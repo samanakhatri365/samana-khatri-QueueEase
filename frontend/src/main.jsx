@@ -9,7 +9,7 @@ import "./index.css";
 import App from "./App.jsx";
 
 const setProjectFavicon = () => {
-  const faviconHref = "/logo.png?v=3";
+  const faviconHref = "/favicon.ico?v=1";
   const existingIcons = document.querySelectorAll("link[rel='icon'], link[rel='shortcut icon']");
   existingIcons.forEach((iconLink) => iconLink.remove());
 
