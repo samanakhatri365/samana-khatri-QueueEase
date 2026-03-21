@@ -34,7 +34,7 @@ const App = () => {
   useEffect(() => {
     document.title = 'QueueEase - Hospital Queue System';
 
-    const faviconHref = '/logo.png?v=2';
+    const faviconHref = '/hospital-tab-logo.png?v=1';
     const applyIcon = (relValue) => {
       let iconLink = document.querySelector(`link[rel='${relValue}']`);
       if (!iconLink) {
