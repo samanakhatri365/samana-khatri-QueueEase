@@ -113,3 +113,5 @@ sw.js
 *.pid.lock
 .npm
 .yarn-integrity
+# Project docs not needed in repo
+docs/
