@@ -7,6 +7,27 @@ import sendBookingConfirmation from "../utils/bookingConfirmationEmail.js";
 // Helper to get today's date string
 const getToday = () => new Date().toISOString().split("T")[0];
 
+const normalizeOrigin = (origin = "") => origin.trim().replace(/\/$/, "");
+
+const getAllowedClientOrigins = () => {
+  return (process.env.CLIENT_URL || "http://localhost:5173")
+    .split(",")
+    .map((origin) => normalizeOrigin(origin))
+    .filter(Boolean);
+};
+
+const resolveClientUrl = (req) => {
+  const allowedOrigins = getAllowedClientOrigins();
+  const requestOrigin = normalizeOrigin(req.get("origin") || "");
+
+  // Keep the user on the same frontend origin that initiated payment.
+  if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
+    return requestOrigin;
+  }
+
+  return allowedOrigins[0] || "http://localhost:5173";
+};
+
 // Helper to emit queue updates via socket
 const emitQueueUpdate = async (io, departmentId) => {
   if (!io) return;
@@ -69,7 +90,7 @@ export const initiatePayment = async (req, res) => {
     const amountInPaisa = (department.price || 450) * 100;
 
     // Build return URL with params so we can verify and create token after payment
-    const clientUrl = (process.env.CLIENT_URL || "http://localhost:5173").split(",")[0].trim();
+    const clientUrl = resolveClientUrl(req);
     const returnUrl = `${clientUrl}/payment/success?departmentId=${departmentId}&doctorId=${doctorId}`;
 
     const patient = await User.findById(patientId).select("name email");
@@ -188,7 +209,22 @@ export const verifyPaymentAndGenerateToken = async (req, res) => {
       khaltiTransactionId: verifyResponse.data.transaction_id || pidx
     });
 
-    await token.populate("department", "name code price");
+    await token.populate([
+      { path: "department", select: "name code price" },
+      { path: "doctor", select: "name email phone isAvailable departmentId" }
+    ]);
+
+    const patientsServed = await Token.countDocuments({
+      doctor: doctorId,
+      status: "completed"
+    });
+
+    token.doctor = token.doctor
+      ? {
+          ...token.doctor.toObject(),
+          patientsServed
+        }
+      : token.doctor;
 
     // Emit socket update
     emitQueueUpdate(req.app.get("io"), departmentId);

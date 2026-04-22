@@ -83,7 +83,22 @@ export const generateToken = async (req, res) => {
       date: today
     });
 
-    await token.populate("department", "name code");
+    await token.populate([
+      { path: "department", select: "name code" },
+      { path: "doctor", select: "name email phone isAvailable departmentId" }
+    ]);
+
+    const patientsServed = await Token.countDocuments({
+      doctor: doctorId,
+      status: "completed"
+    });
+
+    token.doctor = token.doctor
+      ? {
+          ...token.doctor.toObject(),
+          patientsServed
+        }
+      : token.doctor;
 
     // Emit socket update
     emitQueueUpdate(req.app.get("io"), departmentId);
@@ -119,10 +134,33 @@ export const getMyTokens = async (req, res) => {
       date: today
     })
       .populate("department", "name code nowServing")
-      .populate("doctor", "name")
+      .populate("doctor", "name email phone isAvailable departmentId")
       .sort({ createdAt: -1 });
 
-    res.json({ tokens });
+    const doctorIds = [...new Set(tokens.map((token) => token.doctor?._id?.toString()).filter(Boolean))];
+    const servedCounts = new Map();
+
+    await Promise.all(
+      doctorIds.map(async (doctorId) => {
+        const patientsServed = await Token.countDocuments({
+          doctor: doctorId,
+          status: "completed"
+        });
+        servedCounts.set(doctorId, patientsServed);
+      })
+    );
+
+    const tokensWithDoctorStats = tokens.map((token) => ({
+      ...token.toObject(),
+      doctor: token.doctor
+        ? {
+            ...token.doctor.toObject(),
+            patientsServed: servedCounts.get(token.doctor._id.toString()) || 0
+          }
+        : token.doctor
+    }));
+
+    res.json({ tokens: tokensWithDoctorStats });
   } catch (error) {
     console.error("Get my tokens error:", error);
     res.status(500).json({ message: "Server error" });
