@@ -4,6 +4,7 @@ import { Mail, Lock, User, ArrowRight, ArrowLeft, Loader2, ShieldCheck } from 'l
 import { useAuth } from '../../context/AuthContext';
 import Navbar from '../../components/common/Navbar';
 import Footer from '../../components/common/Footer';
+import { isValidPasswordFormat, PASSWORD_FORMAT_MESSAGE } from '../../utils/passwordValidation';
 
 const StaffRegisterPage = () => {
     const { register } = useAuth();
@@ -17,8 +18,14 @@ const StaffRegisterPage = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setIsLoading(true);
         setError('');
+
+        if (!isValidPasswordFormat(password)) {
+            setError(PASSWORD_FORMAT_MESSAGE);
+            return;
+        }
+
+        setIsLoading(true);
 
         try {
             await register({ name, email, password, role });
@@ -117,6 +124,7 @@ const StaffRegisterPage = () => {
                                     required
                                 />
                             </div>
+                            <p className="text-xs text-slate-500">Use at least 6 characters with letters and numbers.</p>
                         </div>
 
                         <button

@@ -45,6 +45,11 @@ export const AuthProvider = ({ children }) => {
     return data;
   };
 
+  const updateAuthUser = (nextUser) => {
+    setUser(nextUser);
+    localStorage.setItem('user', JSON.stringify(nextUser));
+  };
+
   const register = async (userData) => {
     const { data } = await registerApi(userData);
     // Don't store token — user must verify email then login
@@ -54,7 +59,7 @@ export const AuthProvider = ({ children }) => {
   const isAuthenticated = !!user;
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout, isAuthenticated }}>
+    <AuthContext.Provider value={{ user, isLoading, login, register, logout, isAuthenticated, updateAuthUser }}>
       {children}
     </AuthContext.Provider>
   );

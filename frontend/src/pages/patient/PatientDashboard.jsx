@@ -198,15 +198,26 @@ const PatientDashboard = () => {
                                         key={doc._id}
                                         onClick={() => handleJoinQueue(doc._id)}
                                         disabled={isJoining === doc._id}
-                                        className="w-full flex items-center justify-between p-4 rounded-2xl border border-slate-100 bg-slate-50 hover:bg-white hover:border-primary hover:shadow-lg hover:shadow-primary/5 transition-all group active:scale-[0.98]"
+                                        className="w-full flex items-start justify-between gap-4 p-4 rounded-2xl border border-slate-100 bg-slate-50 hover:bg-white hover:border-primary hover:shadow-lg hover:shadow-primary/5 transition-all group active:scale-[0.98] text-left"
                                     >
                                         <div className="flex items-center gap-4 text-left">
                                             <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center shadow-sm group-hover:bg-primary/5 transition-colors">
                                                 <UserIcon className="w-6 h-6 text-slate-400 group-hover:text-primary transition-colors" />
                                             </div>
-                                            <div>
+                                            <div className="space-y-1">
                                                 <div className="font-bold text-slate-900 group-hover:text-primary transition-colors">Dr. {doc.name}</div>
-                                                <div className="text-xs text-slate-400">Consultant</div>
+                                                <div className="text-xs text-slate-400">{doc.departmentId?.name || selectedDept.name}</div>
+                                                <div className="text-xs text-slate-500">
+                                                    {doc.phone || doc.email || 'Contact not shared'}
+                                                </div>
+                                                <div className="flex flex-wrap items-center gap-2 pt-1">
+                                                    <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border ${doc.isAvailable ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
+                                                        {doc.isAvailable ? 'Available' : 'On Leave'}
+                                                    </span>
+                                                    <span className="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border bg-slate-100 text-slate-600 border-slate-200">
+                                                        {doc.patientsServed || 0} patients served
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
                                         {isJoining === doc._id ? (

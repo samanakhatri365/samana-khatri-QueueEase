@@ -8,6 +8,20 @@ import { getQueueStatus, getMyTokens, checkFeedback } from '../../services/api';
 import { io } from 'socket.io-client';
 import FeedbackModal from '../../components/FeedbackModal';
 
+const toId = (value) => {
+    if (!value) return null;
+    if (typeof value === 'string') return value;
+    if (typeof value === 'object') {
+        if (value._id) return String(value._id);
+        if (value.id) return String(value.id);
+        if (typeof value.toString === 'function') {
+            const normalized = value.toString();
+            return normalized === '[object Object]' ? null : normalized;
+        }
+    }
+    return String(value);
+};
+
 const LiveQueuePage = () => {
     const { tokenID } = useParams();
     const [token, setToken] = useState(null);
@@ -72,7 +86,7 @@ const LiveQueuePage = () => {
 
         // Socket listener for UI updates only (notifications handled by QueueMonitor)
         socket.on('queue-updated', (data) => {
-            if (tokenId && data.departmentId === tokenDeptId) {
+            if (tokenId && toId(data.departmentId) === toId(tokenDeptId)) {
                 const safeWaiting = Array.isArray(data.waiting) ? data.waiting : [];
 
                 setQueueStatus({
@@ -80,19 +94,19 @@ const LiveQueuePage = () => {
                     serving: data.currentServing || data.serving || null
                 });
 
-                const isNowServing = (data.currentServing?._id === tokenId || data.serving?._id === tokenId);
+                const nowServingId = toId(data.currentServing?._id || data.currentServing?.id || data.serving?._id || data.serving?.id);
+                const isNowServing = nowServingId === toId(tokenId);
 
                 if (isNowServing) {
                     setMyPosition(0);
                     setToken(prev => ({ ...prev, status: 'serving' }));
                 } else {
-                    const pos = safeWaiting.findIndex(t => t._id === tokenId);
+                    const pos = safeWaiting.findIndex(t => toId(t._id || t.id) === toId(tokenId));
                     if (pos !== -1) {
                         setMyPosition(pos + 1);
                         setToken(prev => ({ ...prev, status: 'waiting' }));
-                    } else if (!safeWaiting.find(t => t._id === tokenId) && 
-                               data.currentServing?._id !== tokenId &&
-                               data.serving?._id !== tokenId) {
+                    } else if (!safeWaiting.find(t => toId(t._id || t.id) === toId(tokenId)) && 
+                               nowServingId !== toId(tokenId)) {
                         // Token not in waiting and not serving - might be completed
                         setToken(prev => ({ ...prev, status: 'completed' }));
                         setMyPosition(-1);
@@ -156,13 +170,26 @@ const LiveQueuePage = () => {
                                     {token?.tokenNumber}
                                 </div>
 
-                                <div className="flex items-center justify-center gap-3 mb-10 py-4 px-6 bg-slate-50 rounded-2xl w-full">
-                                    <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center">
-                                        <UserIcon className="w-5 h-5 text-primary" />
+                                <div className="space-y-3 mb-10">
+                                    <div className="flex items-center justify-center gap-3 py-4 px-6 bg-slate-50 rounded-2xl w-full">
+                                        <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center">
+                                            <UserIcon className="w-5 h-5 text-primary" />
+                                        </div>
+                                        <div className="text-left">
+                                            <div className="text-[10px] text-slate-400 uppercase font-black tracking-widest">Consulting Doctor</div>
+                                            <div className="font-bold text-slate-700">Dr. {token?.doctor?.name || 'Assigned Specialist'}</div>
+                                            <div className="text-xs text-slate-500 mt-1">{token?.doctor?.phone || token?.doctor?.email || 'Contact not shared'}</div>
+                                        </div>
                                     </div>
-                                    <div className="text-left">
-                                        <div className="text-[10px] text-slate-400 uppercase font-black tracking-widest">Consulting Doctor</div>
-                                        <div className="font-bold text-slate-700">Dr. {token?.doctor?.name || 'Assigned Specialist'}</div>
+                                    <div className="grid grid-cols-2 gap-3 text-left">
+                                        <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                                            <div className="text-[10px] text-slate-400 uppercase font-black tracking-widest mb-1">Doctor Email</div>
+                                            <div className="text-sm font-bold text-slate-700 break-words">{token?.doctor?.email || 'Not shared'}</div>
+                                        </div>
+                                        <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                                            <div className="text-[10px] text-slate-400 uppercase font-black tracking-widest mb-1">Patients Served</div>
+                                            <div className="text-sm font-black text-emerald-600">{token?.doctor?.patientsServed || 0}</div>
+                                        </div>
                                     </div>
                                 </div>
 

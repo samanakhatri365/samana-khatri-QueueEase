@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Activity, Clock, ArrowLeft, Loader2, ChevronRight, CheckCircle2, AlertCircle, Timer } from 'lucide-react';
+import { Activity, Clock, ArrowLeft, Loader2, ChevronRight, CheckCircle2, AlertCircle, Timer, User as UserIcon } from 'lucide-react';
 import { getMyTokens } from '../../services/api';
 import NotificationBell from '../../components/NotificationBell';
 
@@ -86,6 +86,15 @@ const MyQueues = () => {
                                             <div className="flex items-center gap-2 text-slate-500 text-sm mt-1">
                                                 <Clock className="w-4 h-4" />
                                                 Joined on {token.date}
+                                            </div>
+                                            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                                                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-50 text-slate-700 border border-slate-200 font-semibold">
+                                                    <UserIcon className="w-3.5 h-3.5 text-primary" />
+                                                    Dr. {token.doctor?.name || 'Assigned Doctor'}
+                                                </span>
+                                                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 font-semibold">
+                                                    {token.doctor?.patientsServed || 0} patients served
+                                                </span>
                                             </div>
                                         </div>
                                     </div>

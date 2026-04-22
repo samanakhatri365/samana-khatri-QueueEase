@@ -94,6 +94,16 @@ const PaymentSuccess = () => {
                                         <span className="text-sm font-bold text-slate-900">{tokenData.department?.name || 'N/A'}</span>
                                     </div>
                                     <div className="flex justify-between items-center py-3 border-b border-slate-100">
+                                        <span className="text-sm text-slate-400">Doctor</span>
+                                        <span className="text-sm font-bold text-slate-900">Dr. {tokenData.doctor?.name || 'Assigned Doctor'}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center py-3 border-b border-slate-100">
+                                        <span className="text-sm text-slate-400">Doctor Stats</span>
+                                        <span className="text-sm font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">
+                                            {tokenData.doctor?.patientsServed || 0} patients served
+                                        </span>
+                                    </div>
+                                    <div className="flex justify-between items-center py-3 border-b border-slate-100">
                                         <span className="text-sm text-slate-400">Date</span>
                                         <span className="text-sm font-bold text-slate-900">{tokenData.date}</span>
                                     </div>
