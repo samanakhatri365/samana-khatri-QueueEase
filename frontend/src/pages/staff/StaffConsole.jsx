@@ -11,6 +11,20 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { io } from 'socket.io-client';
 
+const toId = (value) => {
+    if (!value) return null;
+    if (typeof value === 'string') return value;
+    if (typeof value === 'object') {
+        if (value._id) return String(value._id);
+        if (value.id) return String(value.id);
+        if (typeof value.toString === 'function') {
+            const normalized = value.toString();
+            return normalized === '[object Object]' ? null : normalized;
+        }
+    }
+    return String(value);
+};
+
 const StaffConsole = () => {
     const { user, logout, checkAuth } = useAuth();
     const navigate = useNavigate();
@@ -60,7 +74,7 @@ const StaffConsole = () => {
         socket.emit('join-department', selectedDeptId);
 
         socket.on('queue-updated', (data) => {
-            if (data.departmentId === selectedDeptId) {
+            if (toId(data.departmentId) === toId(selectedDeptId)) {
                 setQueue(data.waiting);
                 setCurrentlyServing(data.currentServing || data.serving);
             }

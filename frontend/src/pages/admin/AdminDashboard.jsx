@@ -2,7 +2,21 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Settings, BarChart3, Users, Hospital, Activity, LogOut, Plus, RefreshCw, Trash2, Edit, Loader2, MessageSquare, Download, Clock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { seedDepartments, getDepartments, getStaff, createStaff, addDepartment, resetQueue, getDailyAnalytics, getSystemConfig, updateSystemConfig } from '../../services/api';
+import {
+    seedDepartments,
+    getDepartments,
+    getStaff,
+    createStaff,
+    addDepartment,
+    updateDepartment,
+    deleteDepartment,
+    updateStaff,
+    deleteStaff,
+    resetQueue,
+    getDailyAnalytics,
+    getSystemConfig,
+    updateSystemConfig
+} from '../../services/api';
 import { io } from 'socket.io-client';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -41,8 +55,12 @@ const AdminDashboard = () => {
     // Form states
     const [showDeptModal, setShowDeptModal] = useState(false);
     const [showStaffModal, setShowStaffModal] = useState(false);
+    const [showEditDeptModal, setShowEditDeptModal] = useState(false);
+    const [showEditStaffModal, setShowEditStaffModal] = useState(false);
     const [newDept, setNewDept] = useState({ name: '', code: '', description: '', price: 450 });
     const [newStaff, setNewStaff] = useState({ name: '', email: '', password: '', departmentId: '' });
+    const [editDept, setEditDept] = useState({ id: '', name: '', code: '', description: '', price: 450 });
+    const [editStaff, setEditStaff] = useState({ id: '', name: '', departmentId: '', phone: '', isAvailable: true });
 
     // System Configuration State
     const [systemConfig, setSystemConfig] = useState({
@@ -173,6 +191,80 @@ const AdminDashboard = () => {
             await fetchData();
         } catch {
             alert("Failed to reset queue");
+        }
+    };
+
+    const openEditDepartmentModal = (dept) => {
+        setEditDept({
+            id: dept._id,
+            name: dept.name || '',
+            code: dept.code || '',
+            description: dept.description || '',
+            price: dept.price ?? 450
+        });
+        setShowEditDeptModal(true);
+    };
+
+    const handleUpdateDepartment = async (e) => {
+        e.preventDefault();
+        try {
+            await updateDepartment(editDept.id, {
+                name: editDept.name,
+                code: editDept.code,
+                description: editDept.description,
+                price: Number(editDept.price)
+            });
+            setShowEditDeptModal(false);
+            await fetchData();
+        } catch (error) {
+            alert(error.response?.data?.message || 'Failed to update department');
+        }
+    };
+
+    const handleDeleteDepartment = async (dept) => {
+        if (!window.confirm(`Remove department ${dept.name}?`)) return;
+        try {
+            await deleteDepartment(dept._id);
+            await fetchData();
+        } catch (error) {
+            alert(error.response?.data?.message || 'Failed to remove department');
+        }
+    };
+
+    const openEditStaffModal = (member) => {
+        setEditStaff({
+            id: member._id,
+            name: member.name || '',
+            departmentId: member.departmentId?._id || '',
+            phone: member.phone || '',
+            isAvailable: member.isAvailable !== false
+        });
+        setShowEditStaffModal(true);
+    };
+
+    const handleUpdateStaff = async (e) => {
+        e.preventDefault();
+        try {
+            await updateStaff(editStaff.id, {
+                name: editStaff.name,
+                departmentId: editStaff.departmentId || null,
+                phone: editStaff.phone,
+                isAvailable: editStaff.isAvailable
+            });
+            setShowEditStaffModal(false);
+            await fetchData();
+        } catch (error) {
+            alert(error.response?.data?.message || 'Failed to update staff');
+        }
+    };
+
+    const handleDeleteStaff = async (member) => {
+        if (!window.confirm(`Remove staff member ${member.name}?`)) return;
+        try {
+            await deleteStaff(member._id);
+            await fetchData();
+        } catch (error) {
+            alert(error.response?.data?.message || 'Failed to remove staff');
         }
     };
 
@@ -647,9 +739,17 @@ const AdminDashboard = () => {
                                             <div className="w-12 h-12 bg-primary/10 text-primary rounded-2xl flex items-center justify-center font-bold text-xl">
                                                 {dept.code}
                                             </div>
-                                            <button onClick={() => handleResetQueue(dept._id)} className="p-2 text-slate-400 hover:text-red-500 transition-colors" title="Reset Queue">
-                                                <RefreshCw className="w-5 h-5" />
-                                            </button>
+                                            <div className="flex items-center gap-1">
+                                                <button onClick={() => openEditDepartmentModal(dept)} className="p-2 text-slate-400 hover:text-blue-500 transition-colors" title="Edit Department">
+                                                    <Edit className="w-5 h-5" />
+                                                </button>
+                                                <button onClick={() => handleDeleteDepartment(dept)} className="p-2 text-slate-400 hover:text-red-500 transition-colors" title="Remove Department">
+                                                    <Trash2 className="w-5 h-5" />
+                                                </button>
+                                                <button onClick={() => handleResetQueue(dept._id)} className="p-2 text-slate-400 hover:text-amber-500 transition-colors" title="Reset Queue">
+                                                    <RefreshCw className="w-5 h-5" />
+                                                </button>
+                                            </div>
                                         </div>
                                         <h3 className="text-xl font-bold text-slate-900 mb-1">{dept.name}</h3>
                                         <p className="text-slate-500 text-sm mb-6 line-clamp-2">{dept.description || 'No description provided'}</p>
@@ -679,6 +779,7 @@ const AdminDashboard = () => {
                                             <th className="px-8 py-4">Name</th>
                                             <th className="px-8 py-4">Email</th>
                                             <th className="px-8 py-4">Assigned Department</th>
+                                            <th className="px-8 py-4">Status</th>
                                             <th className="px-8 py-4">Actions</th>
                                         </tr>
                                     </thead>
@@ -696,6 +797,24 @@ const AdminDashboard = () => {
                                                     <span className={`px-3 py-1 text-xs font-bold rounded-full ${s.isAvailable !== false ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-500'}`}>
                                                         {s.isAvailable !== false ? 'Available' : 'On Leave'}
                                                     </span>
+                                                </td>
+                                                <td className="px-8 py-4">
+                                                    <div className="flex items-center gap-2">
+                                                        <button
+                                                            onClick={() => openEditStaffModal(s)}
+                                                            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-blue-600 transition-colors"
+                                                            title="Edit Staff"
+                                                        >
+                                                            <Edit className="w-4 h-4" />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleDeleteStaff(s)}
+                                                            className="p-2 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors"
+                                                            title="Remove Staff"
+                                                        >
+                                                            <Trash2 className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         ))}
@@ -951,6 +1070,95 @@ const AdminDashboard = () => {
                             <div className="flex gap-4 pt-4">
                                 <button type="button" onClick={() => setShowStaffModal(false)} className="flex-1 py-4 text-slate-500 font-bold">Cancel</button>
                                 <button type="submit" className="flex-1 py-4 bg-primary text-white font-bold rounded-2xl">Register</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {showEditDeptModal && (
+                <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-6">
+                    <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl">
+                        <h2 className="text-2xl font-bold mb-6">Edit Department</h2>
+                        <form onSubmit={handleUpdateDepartment} className="space-y-4">
+                            <input
+                                required
+                                placeholder="Department Name"
+                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl"
+                                value={editDept.name}
+                                onChange={e => setEditDept({ ...editDept, name: e.target.value })}
+                            />
+                            <input
+                                required
+                                placeholder="Code"
+                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl"
+                                value={editDept.code}
+                                onChange={e => setEditDept({ ...editDept, code: e.target.value.toUpperCase() })}
+                            />
+                            <textarea
+                                placeholder="Description"
+                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl h-24"
+                                value={editDept.description}
+                                onChange={e => setEditDept({ ...editDept, description: e.target.value })}
+                            />
+                            <div className="relative">
+                                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">Rs.</span>
+                                <input
+                                    required
+                                    type="number"
+                                    min="0"
+                                    className="w-full p-4 pl-12 bg-slate-50 border border-slate-200 rounded-2xl"
+                                    value={editDept.price}
+                                    onChange={e => setEditDept({ ...editDept, price: Number(e.target.value) })}
+                                />
+                            </div>
+                            <div className="flex gap-4 pt-4">
+                                <button type="button" onClick={() => setShowEditDeptModal(false)} className="flex-1 py-4 text-slate-500 font-bold">Cancel</button>
+                                <button type="submit" className="flex-1 py-4 bg-primary text-white font-bold rounded-2xl">Save</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {showEditStaffModal && (
+                <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-6">
+                    <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl">
+                        <h2 className="text-2xl font-bold mb-1">Edit Staff</h2>
+                        <p className="text-sm text-slate-500 mb-6">Email changes are disabled.</p>
+                        <form onSubmit={handleUpdateStaff} className="space-y-4">
+                            <input
+                                required
+                                placeholder="Full Name"
+                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl"
+                                value={editStaff.name}
+                                onChange={e => setEditStaff({ ...editStaff, name: e.target.value })}
+                            />
+                            <select
+                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl"
+                                value={editStaff.departmentId}
+                                onChange={e => setEditStaff({ ...editStaff, departmentId: e.target.value })}
+                            >
+                                <option value="">Unassigned</option>
+                                {departments.map(d => <option key={d._id} value={d._id}>{d.name}</option>)}
+                            </select>
+                            <input
+                                placeholder="Phone (optional)"
+                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl"
+                                value={editStaff.phone}
+                                onChange={e => setEditStaff({ ...editStaff, phone: e.target.value })}
+                            />
+                            <select
+                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl"
+                                value={editStaff.isAvailable ? 'available' : 'leave'}
+                                onChange={e => setEditStaff({ ...editStaff, isAvailable: e.target.value === 'available' })}
+                            >
+                                <option value="available">Available</option>
+                                <option value="leave">On Leave</option>
+                            </select>
+                            <div className="flex gap-4 pt-4">
+                                <button type="button" onClick={() => setShowEditStaffModal(false)} className="flex-1 py-4 text-slate-500 font-bold">Cancel</button>
+                                <button type="submit" className="flex-1 py-4 bg-primary text-white font-bold rounded-2xl">Save</button>
                             </div>
                         </form>
                     </div>

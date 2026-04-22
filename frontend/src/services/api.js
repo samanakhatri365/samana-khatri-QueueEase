@@ -24,6 +24,9 @@ api.interceptors.request.use(
 export const registerUser = (payload) => api.post("/api/auth/register", payload);
 export const loginUser = (payload) => api.post("/api/auth/login", payload);
 export const fetchMe = () => api.get("/api/auth/me");
+export const updateProfile = (payload) => api.put("/api/auth/profile", payload);
+export const changePassword = (payload) => api.put("/api/auth/change-password", payload);
+export const deleteAccount = (payload) => api.delete("/api/auth/account", { data: payload });
 export const verifyEmail = (payload) => api.post("/api/auth/verify-email", payload);
 export const forgotPassword = (payload) => api.post("/api/auth/forgot-password", payload);
 export const resetPassword = (payload) => api.post("/api/auth/reset-password", payload);
@@ -52,11 +55,15 @@ export const verifyPayment = (pidx, departmentId, doctorId) => api.post("/api/pa
 
 // Department Management
 export const addDepartment = (payload) => api.post("/api/departments", payload);
+export const updateDepartment = (id, payload) => api.put(`/api/departments/${id}`, payload);
+export const deleteDepartment = (id) => api.delete(`/api/departments/${id}`);
 
 // Staff Management
 export const getStaff = () => api.get("/api/staff");
 export const getDoctorsByDepartment = (deptId) => api.get(`/api/staff/department/${deptId}`);
 export const createStaff = (payload) => api.post("/api/staff", payload);
+export const updateStaff = (id, payload) => api.put(`/api/staff/${id}`, payload);
+export const deleteStaff = (id) => api.delete(`/api/staff/${id}`);
 export const updateStaffDept = (id, departmentId) => api.patch(`/api/staff/${id}/department`, { departmentId });
 export const toggleAvailability = () => api.patch("/api/staff/toggle-availability");
 

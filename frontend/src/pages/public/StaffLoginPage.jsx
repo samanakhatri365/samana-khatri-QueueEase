@@ -4,6 +4,7 @@ import { Mail, Lock, ArrowRight, ArrowLeft, Loader2, ShieldCheck } from 'lucide-
 import { useAuth } from '../../context/AuthContext';
 import Navbar from '../../components/common/Navbar';
 import Footer from '../../components/common/Footer';
+import { isValidPasswordFormat, PASSWORD_FORMAT_MESSAGE } from '../../utils/passwordValidation';
 
 const StaffLoginPage = () => {
     const { login } = useAuth();
@@ -15,8 +16,14 @@ const StaffLoginPage = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setIsLoading(true);
         setError('');
+
+        if (!isValidPasswordFormat(password)) {
+            setError(PASSWORD_FORMAT_MESSAGE);
+            return;
+        }
+
+        setIsLoading(true);
 
         try {
             const data = await login(email, password);
@@ -100,6 +107,7 @@ const StaffLoginPage = () => {
                                         required
                                     />
                                 </div>
+                                <p className="text-xs text-slate-500 mt-2">Use at least 6 characters with letters and numbers.</p>
                             </div>
 
                             <button
