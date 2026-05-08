@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import validateStaffEmail, { getAllowedDomains } from "../utils/validateStaffEmail.js";
 import sendStaffWelcomeEmail from "../utils/staffWelcomeEmail.js";
 import Department from "../models/Department.js";
+import Token from "../models/Token.js";
 
 // List all staff members
 export const getStaff = async (req, res) => {
@@ -98,6 +99,82 @@ export const updateStaffDept = async (req, res) => {
         res.status(500).json({ message: "Server error" });
     }
 };
+
+// Update staff details (email updates are intentionally blocked)
+export const updateStaff = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, departmentId, phone, isAvailable } = req.body;
+
+        const staff = await User.findOne({ _id: id, role: "staff" });
+        if (!staff) {
+            return res.status(404).json({ message: "Staff member not found" });
+        }
+
+        if (req.body.email && req.body.email !== staff.email) {
+            return res.status(400).json({ message: "Email cannot be changed for staff" });
+        }
+
+        if (departmentId) {
+            const department = await Department.findOne({ _id: departmentId, isActive: true });
+            if (!department) {
+                return res.status(400).json({ message: "Assigned department not found" });
+            }
+            staff.departmentId = departmentId;
+        } else if (departmentId === null || departmentId === "") {
+            staff.departmentId = undefined;
+        }
+
+        if (typeof name === "string" && name.trim()) {
+            staff.name = name.trim();
+        }
+
+        if (typeof phone === "string") {
+            staff.phone = phone.trim();
+        }
+
+        if (typeof isAvailable === "boolean") {
+            staff.isAvailable = isAvailable;
+        }
+
+        await staff.save();
+        await staff.populate("departmentId", "name");
+
+        res.json({ message: "Staff details updated", staff });
+    } catch (error) {
+        console.error("Update staff profile error:", error);
+        res.status(500).json({ message: "Server error" });
+    }
+};
+
+// Delete staff member
+export const deleteStaff = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const staff = await User.findOne({ _id: id, role: "staff" });
+
+        if (!staff) {
+            return res.status(404).json({ message: "Staff member not found" });
+        }
+
+        const activeTokens = await Token.countDocuments({
+            doctor: id,
+            status: { $in: ["waiting", "serving"] }
+        });
+
+        if (activeTokens > 0) {
+            return res.status(409).json({
+                message: "Cannot remove staff with active queue tokens"
+            });
+        }
+
+        await User.deleteOne({ _id: id });
+        res.json({ message: "Staff member removed successfully" });
+    } catch (error) {
+        console.error("Delete staff error:", error);
+        res.status(500).json({ message: "Server error" });
+    }
+};
 // Toggle staff availability
 export const toggleAvailability = async (req, res) => {
     try {
@@ -130,11 +207,27 @@ export const getDoctorsByDepartment = async (req, res) => {
             role: "staff",
             departmentId,
             isAvailable: true
-        }).select("name email isAvailable");
+        })
+            .select("name email phone isAvailable departmentId createdAt")
+            .populate("departmentId", "name code description");
 
-        console.log(`[DEBUG] Found ${doctors.length} doctors:`, doctors);
+        const doctorsWithStats = await Promise.all(
+            doctors.map(async (doctor) => {
+                const patientsServed = await Token.countDocuments({
+                    doctor: doctor._id,
+                    status: "completed"
+                });
 
-        res.json({ doctors });
+                return {
+                    ...doctor.toObject(),
+                    patientsServed
+                };
+            })
+        );
+
+        console.log(`[DEBUG] Found ${doctorsWithStats.length} doctors:`, doctorsWithStats);
+
+        res.json({ doctors: doctorsWithStats });
     } catch (error) {
         console.error("Get doctors error:", error);
         res.status(500).json({ message: "Server error" });

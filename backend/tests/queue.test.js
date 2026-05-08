@@ -115,6 +115,22 @@ describe("UT25 — Queue: duplicate token prevention", () => {
 describe("UT26 — Queue: get my tokens", () => {
   test("returns 200 with patient tokens for today", async () => {
     await Token.create({
+      tokenNumber: 2,
+      displayNumber: "CRD002",
+      patient: await User.create({
+        name: "Patient B",
+        email: "patientb@test.com",
+        password: await bcrypt.hash("Pass@1234", 10),
+        role: "patient",
+        isVerified: true,
+      }).then((user) => user._id),
+      department: department._id,
+      doctor: doctor._id,
+      status: "completed",
+      date: today,
+    });
+
+    await Token.create({
       tokenNumber: 1,
       displayNumber: "CRD001",
       patient: patientId,
@@ -130,6 +146,11 @@ describe("UT26 — Queue: get my tokens", () => {
     expect(res.status).toBe(200);
     expect(res.body.tokens.length).toBe(1);
     expect(res.body.tokens[0].displayNumber).toBe("CRD001");
+    expect(res.body.tokens[0].doctor).toMatchObject({
+      name: "Dr. Smith",
+      email: "doctor@hospital.com",
+      patientsServed: 1,
+    });
   });
 });
 

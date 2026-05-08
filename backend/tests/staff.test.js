@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { buildApp, connectTestDB, disconnectTestDB, clearDB } from "./setup.js";
 import User from "../models/User.js";
 import Department from "../models/Department.js";
+import Token from "../models/Token.js";
 import bcrypt from "bcrypt";
 
 jest.mock("../utils/validateStaffEmail.js", () => ({
@@ -134,6 +135,16 @@ describe("UT46 — Staff: toggle availability On Leave → Available", () => {
 // ─── UT47 ──────────────────────────────────────
 describe("UT47 — Staff: get doctors by department", () => {
   test("returns only available doctors for the department", async () => {
+    await Token.create({
+      tokenNumber: 1,
+      displayNumber: "G001",
+      patient: adminId,
+      department: deptId,
+      doctor: staffUserId,
+      status: "completed",
+      date: new Date().toISOString().split("T")[0],
+    });
+
     const token = makeToken(adminId, "admin");
     const res = await request(app)
       .get(`/api/staff/department/${deptId}`)
@@ -141,6 +152,8 @@ describe("UT47 — Staff: get doctors by department", () => {
     expect(res.status).toBe(200);
     expect(res.body.doctors.length).toBe(1);
     expect(res.body.doctors[0].isAvailable).toBe(true);
+    expect(res.body.doctors[0]).toHaveProperty("patientsServed");
+    expect(res.body.doctors[0].patientsServed).toBe(1);
   });
 });
 

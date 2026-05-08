@@ -30,7 +30,7 @@ console.log("Server setup complete");
 
 const normalizeOrigin = (origin) => origin?.trim().replace(/\/$/, "");
 
-const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5174")
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
   .split(",")
   .map((origin) => normalizeOrigin(origin))
   .filter(Boolean);

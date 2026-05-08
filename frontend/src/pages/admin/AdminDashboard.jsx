@@ -68,6 +68,8 @@ const AdminDashboard = () => {
         email: '',
         phone: '',
         address: '',
+        latitude: '',
+        longitude: '',
         tokenPrefix: 'Q-',
         maxQueueSize: 50,
         tokenTimeoutMins: 30,
@@ -83,7 +85,12 @@ const AdminDashboard = () => {
     const fetchSystemConfig = async () => {
         try {
             const res = await getSystemConfig();
-            setSystemConfig(res.data);
+            setSystemConfig(prev => ({
+                ...prev,
+                ...res.data,
+                latitude: Number.isFinite(Number(res.data?.latitude)) ? Number(res.data.latitude) : '',
+                longitude: Number.isFinite(Number(res.data?.longitude)) ? Number(res.data.longitude) : ''
+            }));
         } catch (error) {
             console.log('Failed to load system config:', error);
         }
@@ -870,6 +877,30 @@ const AdminDashboard = () => {
                                                 value={systemConfig.address}
                                                 onChange={(e) => handleConfigChange('address', e.target.value)}
                                             />
+                                        </div>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="text-sm font-semibold text-slate-700 block mb-2">Latitude</label>
+                                                <input 
+                                                    type="number" 
+                                                    step="any"
+                                                    placeholder="37.7749" 
+                                                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm"
+                                                    value={systemConfig.latitude ?? ''}
+                                                    onChange={(e) => handleConfigChange('latitude', e.target.value === '' ? '' : Number(e.target.value))}
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="text-sm font-semibold text-slate-700 block mb-2">Longitude</label>
+                                                <input 
+                                                    type="number" 
+                                                    step="any"
+                                                    placeholder="-122.4194" 
+                                                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm"
+                                                    value={systemConfig.longitude ?? ''}
+                                                    onChange={(e) => handleConfigChange('longitude', e.target.value === '' ? '' : Number(e.target.value))}
+                                                />
+                                            </div>
                                         </div>
                                     </div>
                                 </div>

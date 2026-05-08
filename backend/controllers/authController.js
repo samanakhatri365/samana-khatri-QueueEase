@@ -12,13 +12,24 @@ const createToken = (userId, role) => {
   return jwt.sign({ userId, role }, process.env.JWT_SECRET, { expiresIn: "7d" });
 };
 
+const isValidPasswordFormat = (password = "") => {
+  // At least 6 chars and must include both letters and numbers.
+  return /^(?=.*[A-Za-z])(?=.*\d).{6,}$/.test(password);
+};
+
 // ... existing register and login ...
 export const register = async (req, res) => {
   const code = verificationCode();
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, phone, role } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({ message: "Name, email, and password are required" });
+    }
+
+    if (!isValidPasswordFormat(password)) {
+      return res.status(400).json({
+        message: "Use correct password format: password must include letters and numbers (minimum 6 characters)."
+      });
     }
 
     const existing = await User.findOne({ email });
@@ -34,6 +45,7 @@ export const register = async (req, res) => {
     const user = await User.create({
       name,
       email,
+      phone: phone || "",
       password: hashedPassword,
       verificationCode: code,
       isVerified: false,
@@ -56,6 +68,7 @@ export const register = async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        phone: user.phone,
         role: user.role
       }
     });
@@ -151,6 +164,12 @@ export const login = async (req, res) => {
       return res.status(400).json({ message: "Email and password are required" });
     }
 
+    if (!isValidPasswordFormat(password)) {
+      return res.status(400).json({
+        message: "Use correct password format: password must include letters and numbers (minimum 6 characters)."
+      });
+    }
+
     const user = await User.findOne({ email, isVerified: true });
     if (!user) {
       return res.status(401).json({ message: "Invalid credentials" });
@@ -168,6 +187,7 @@ export const login = async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        phone: user.phone,
         role: user.role,
         departmentId: user.departmentId,
         isAvailable: user.isAvailable
@@ -181,7 +201,7 @@ export const login = async (req, res) => {
 
 export const me = async (req, res) => {
   try {
-    const user = await User.findById(req.user.userId).select("name email role departmentId isAvailable");
+    const user = await User.findById(req.user.userId).select("name email phone role departmentId isAvailable");
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
@@ -203,6 +223,7 @@ export const me = async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        phone: user.phone,
         role: user.role,
         departmentId: user.departmentId,
         isAvailable: user.isAvailable,
@@ -211,6 +232,120 @@ export const me = async (req, res) => {
     });
   } catch (error) {
     console.error("Profile error", error);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const updateProfile = async (req, res) => {
+  try {
+    const { name, email, phone } = req.body;
+    const userId = req.user.userId;
+
+    if (!name || !email) {
+      return res.status(400).json({ message: "Name and email are required" });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const existingUser = await User.findOne({
+      email: normalizedEmail,
+      _id: { $ne: userId }
+    });
+
+    if (existingUser) {
+      return res.status(409).json({ message: "An account with this email already exists" });
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      {
+        name: name.trim(),
+        email: normalizedEmail,
+        phone: phone?.trim() || ""
+      },
+      { new: true, runValidators: true }
+    ).select("name email phone role departmentId isAvailable");
+
+    if (!updatedUser) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    return res.status(200).json({
+      message: "Profile updated successfully",
+      user: {
+        id: updatedUser._id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        phone: updatedUser.phone,
+        role: updatedUser.role,
+        departmentId: updatedUser.departmentId,
+        isAvailable: updatedUser.isAvailable
+      }
+    });
+  } catch (error) {
+    console.error("Update profile error", error);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const userId = req.user.userId;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ message: "Current password and new password are required" });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ message: "New password must be at least 6 characters long" });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ message: "Current password is incorrect" });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    await user.save();
+
+    return res.status(200).json({ message: "Password changed successfully" });
+  } catch (error) {
+    console.error("Change password error", error);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const deleteAccount = async (req, res) => {
+  try {
+    const { password } = req.body;
+    const userId = req.user.userId;
+
+    if (!password) {
+      return res.status(400).json({ message: "Password is required to delete the account" });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ message: "Password is incorrect" });
+    }
+
+    await User.deleteOne({ _id: userId });
+
+    return res.status(200).json({
+      message: "Account deleted successfully"
+    });
+  } catch (error) {
+    console.error("Delete account error", error);
     return res.status(500).json({ message: "Server error" });
   }
 };
