@@ -164,9 +164,9 @@ const LandingPage = () => {
                         <Link to="/register" className="px-8 py-3 bg-primary text-white text-lg font-semibold rounded-xl hover:bg-emerald-700 transition-all shadow-xl shadow-primary/30">
                             Join as a Patient
                         </Link>
-                        <button className="px-8 py-3 bg-white text-slate-700 border border-slate-200 text-lg font-semibold rounded-xl hover:bg-slate-50 transition-all">
+                        <Link to="/about" className="px-8 py-3 bg-white text-slate-700 border border-slate-200 text-lg font-semibold rounded-xl hover:bg-slate-50 transition-all">
                             Learn More
-                        </button>
+                        </Link>
                     </div>
                 </section>
 

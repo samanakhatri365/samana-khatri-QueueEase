@@ -2,9 +2,37 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, MapPin, Phone, Mail, Download, Send } from 'lucide-react';
 import { getSystemConfig, submitContactMessage } from '../../services/api';
+import HospitalMap from '../../components/common/HospitalMap';
+
+const PLACEHOLDER_ADDRESS = '123 Healthcare Plaza, Suite 400\nSan Francisco, CA 94103';
+
+const isValidCoordinatePair = (latitude, longitude) => Number.isFinite(latitude) && Number.isFinite(longitude);
+
+const geocodeAddress = async (query) => {
+    const response = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(query)}`, {
+        headers: {
+            Accept: 'application/json'
+        }
+    });
+
+    if (!response.ok) {
+        throw new Error('Geocoding request failed');
+    }
+
+    const results = await response.json();
+    if (!Array.isArray(results) || results.length === 0) {
+        return null;
+    }
+
+    const lat = Number(results[0].lat);
+    const lng = Number(results[0].lon);
+    return isValidCoordinatePair(lat, lng) ? { latitude: lat, longitude: lng } : null;
+};
 
 const ContactPage = () => {
     const [deferredPrompt, setDeferredPrompt] = useState(null);
+    const [mapPosition, setMapPosition] = useState(null);
+    const [mapMessage, setMapMessage] = useState('');
     const [formData, setFormData] = useState({
         name: '',
         email: '',
@@ -15,7 +43,9 @@ const ContactPage = () => {
         hospitalName: 'QueueEase Hospital',
         email: 'support@queueease.com',
         phone: '+1 (555) QUEUE-01',
-        address: '123 Healthcare Plaza, Suite 400\nSan Francisco, CA 94103'
+        address: '',
+        latitude: null,
+        longitude: null
     });
 
     useEffect(() => {
@@ -29,15 +59,43 @@ const ContactPage = () => {
             try {
                 const res = await getSystemConfig();
                 if (res.data) {
-                    setHospitalInfo({
+                    const nextHospitalInfo = {
                         hospitalName: res.data.hospitalName || 'QueueEase Hospital',
                         email: res.data.email || 'support@queueease.com',
                         phone: res.data.phone || '+1 (555) QUEUE-01',
-                        address: res.data.address || '123 Healthcare Plaza, Suite 400\nSan Francisco, CA 94103'
-                    });
+                        address: res.data.address || '',
+                        latitude: Number.isFinite(Number(res.data.latitude)) ? Number(res.data.latitude) : null,
+                        longitude: Number.isFinite(Number(res.data.longitude)) ? Number(res.data.longitude) : null
+                    };
+
+                    setHospitalInfo(nextHospitalInfo);
+
+                    if (isValidCoordinatePair(nextHospitalInfo.latitude, nextHospitalInfo.longitude)) {
+                        setMapPosition({ latitude: nextHospitalInfo.latitude, longitude: nextHospitalInfo.longitude });
+                        setMapMessage('');
+                        return;
+                    }
+
+                    const trimmedAddress = (nextHospitalInfo.address || '').trim();
+                    if (!trimmedAddress || trimmedAddress === PLACEHOLDER_ADDRESS) {
+                        setMapPosition(null);
+                        setMapMessage('Hospital location is not configured yet. Set the address or coordinates in the admin settings.');
+                        return;
+                    }
+
+                    const geocoded = await geocodeAddress(`${nextHospitalInfo.hospitalName} ${trimmedAddress}`.trim());
+                    if (geocoded) {
+                        setMapPosition(geocoded);
+                        setMapMessage('');
+                    } else {
+                        setMapPosition(null);
+                        setMapMessage('We could not resolve the hospital location from the saved address. Please update the coordinates in admin settings.');
+                    }
                 }
             } catch (error) {
                 console.log('Failed to load hospital info:', error);
+                setMapPosition(null);
+                setMapMessage('Hospital location could not be loaded right now.');
             }
         };
         fetchHospitalInfo();
@@ -199,6 +257,21 @@ const ContactPage = () => {
                                             <p className="text-slate-500 whitespace-pre-line">{hospitalInfo.address}</p>
                                         </div>
                                     </div>
+
+                                    {mapPosition ? (
+                                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
+                                            <HospitalMap
+                                                latitude={mapPosition.latitude}
+                                                longitude={mapPosition.longitude}
+                                                title={hospitalInfo.hospitalName}
+                                                address={hospitalInfo.address}
+                                            />
+                                        </div>
+                                    ) : (
+                                        <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-sm text-slate-500">
+                                            {mapMessage}
+                                        </div>
+                                    )}
 
                                     {/* Phone */}
                                     <div className="flex items-start gap-4">

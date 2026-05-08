@@ -4,6 +4,7 @@ import { Activity, CheckCircle, Eye, ShieldCheck, Download } from 'lucide-react'
 
 const AboutPage = () => {
     const [deferredPrompt, setDeferredPrompt] = useState(null);
+    const heroImageUrl = 'https://images.unsplash.com/photo-1574706473454-a3b3da3fc5b5?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D';
 
     useEffect(() => {
         window.addEventListener('beforeinstallprompt', (e) => {
@@ -90,9 +91,23 @@ const AboutPage = () => {
                         </div>
                     </div>
                     <div className="relative group">
-                        <div className="absolute -inset-4 bg-primary/10 rounded-xl blur-2xl group-hover:bg-primary/20 transition duration-500"></div>
-                        <div className="relative w-full aspect-[4/3] bg-gradient-to-br from-primary/20 to-secondary/20 rounded-xl shadow-xl overflow-hidden flex items-center justify-center">
-                            <Activity className="w-24 h-24 text-primary/40" />
+                        <div className="absolute -inset-4 bg-primary/10 rounded-3xl blur-2xl group-hover:bg-primary/20 transition duration-500"></div>
+                        <div className="relative w-full aspect-[4/3] rounded-3xl shadow-2xl overflow-hidden border border-white/70 bg-slate-100">
+                            <img
+                                src={heroImageUrl}
+                                alt="Hospital staff caring for a newborn baby"
+                                className="h-full w-full object-cover object-center"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-transparent"></div>
+                            <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4">
+                                <div className="max-w-xs rounded-2xl bg-white/90 backdrop-blur px-4 py-3 shadow-lg">
+                                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-primary mb-1">Patient First</p>
+                                    <p className="text-sm font-bold text-slate-900">Human care, supported by smarter hospital flow.</p>
+                                </div>
+                                <div className="hidden sm:flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/25">
+                                    <Activity className="w-7 h-7" />
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </section>
