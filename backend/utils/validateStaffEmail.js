@@ -11,7 +11,7 @@ const validateStaffEmail = (email) => {
     // Get allowed domains from environment variable
     const allowedDomains = process.env.ALLOWED_STAFF_EMAIL_DOMAINS 
       ? process.env.ALLOWED_STAFF_EMAIL_DOMAINS.split(',').map(d => d.trim().toLowerCase())
-      : ['hospital.com', 'healthcare.com', 'clinic.com']; // Default domains
+      : ['hospital.com']; // Default to hospital domain only
 
     // Extract domain from email
     const emailDomain = email.toLowerCase().split('@')[1];
@@ -35,7 +35,7 @@ const validateStaffEmail = (email) => {
 export const getAllowedDomains = () => {
   const allowedDomains = process.env.ALLOWED_STAFF_EMAIL_DOMAINS 
     ? process.env.ALLOWED_STAFF_EMAIL_DOMAINS.split(',').map(d => d.trim())
-    : ['hospital.com', 'healthcare.com', 'clinic.com'];
+    : ['hospital.com'];
   
   return allowedDomains.join(', ');
 };

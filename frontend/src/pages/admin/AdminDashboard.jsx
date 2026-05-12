@@ -150,6 +150,11 @@ const AdminDashboard = () => {
 
     const handleAddStaff = async (e) => {
         e.preventDefault();
+        const staffEmail = (newStaff.email || '').trim().toLowerCase();
+        if (!staffEmail.endsWith('@hospital.com')) {
+            alert('Staff email must use the @hospital.com domain');
+            return;
+        }
         try {
             await createStaff(newStaff);
             setShowStaffModal(false);
